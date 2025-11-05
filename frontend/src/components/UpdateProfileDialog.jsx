@@ -35,7 +35,9 @@ const UpdateProfileDialog = ({ open, setOpen }) => {
 
   // handle file change
   const fileChangeHandler = (e) => {
-    setInput({ ...input, file: e.target.files[0] });
+    // guard in case files is undefined
+    const f = e.target.files?.[0] || null;
+    setInput({ ...input, file: f });
   };
 
   // submit form
@@ -52,16 +54,12 @@ const UpdateProfileDialog = ({ open, setOpen }) => {
 
     try {
       dispatch(setLoading(true));
-      const res = await axios.post(
-        `${USER_API_END_POINT}/updateProfile`,
-        formData,
-        {
-          headers: {
-            "Content-Type": "multipart/form-data",
-          },
-          withCredentials: true,
-        }
-      );
+      // Do NOT set Content-Type header here. Let the browser set the correct
+      // multipart/form-data boundary. Manually setting it can break file uploads
+      // and cause multer/req.file to be undefined on the server (originalname error).
+      const res = await axios.post(`${USER_API_END_POINT}/updateProfile`, formData, {
+        withCredentials: true,
+      });
 
       if (res.data.success) {
         dispatch(setUser(res.data.user));

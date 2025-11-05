@@ -90,18 +90,26 @@ export const getCompanyById = async (req, res) => {
 export const updateCompany = async (req, res) => {
   try {
     const { name, description, website, location } = req.body;
-    const  file = req.file;
-    const fileUri = getDatauri(file);
-    const cloudResponse = await cloudinary.uploader.upload(fileUri.content);
-    const logo = cloudResponse.secure_url;
-
     // collect update fields
-    const updateData = { name, description, website, location, logo };
+    const updateData = { name, description, website, location };
 
-    // ✅ check if a file was uploaded
+    // If a file was uploaded, convert & upload to cloudinary and include logo
     if (req.file) {
-      console.log("📂 File uploaded:", req.file.originalname);
-
+      try {
+        console.log("📂 File uploaded:", req.file.originalname);
+        const file = req.file;
+        const fileUri = getDatauri(file);
+        const cloudResponse = await cloudinary.uploader.upload(fileUri.content);
+        const logo = cloudResponse.secure_url;
+        updateData.logo = logo;
+      } catch (uploadError) {
+        // Log full error and return a 500 with a helpful message
+        console.error("❌ upload error in updateCompany:", uploadError);
+        return res.status(500).json({
+          message: "File upload failed",
+          success: false,
+        });
+      }
     }
 
     const company = await Company.findByIdAndUpdate(req.params.id, updateData, {
@@ -122,8 +130,9 @@ export const updateCompany = async (req, res) => {
       success: true,
     });
   } catch (error) {
-    console.error("❌ updateCompany error:", error.message);
-    res.status(500).json({ message: "Server error", success: false });
+    // log the full error for debugging and respond with a safe message
+    console.error("❌ updateCompany error:", error);
+    res.status(500).json({ message: error?.message || "Server error", success: false });
   }
 };
 

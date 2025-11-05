@@ -31,7 +31,8 @@ const CompanySetup = () => {
   };
 
   const fileChangeHandler = (e) => {
-    setInput({ ...input, file: e.target.files[0] });
+    const f = e.target.files?.[0] || null;
+    setInput({ ...input, file: f });
   };
 
   const submitHandler = async (e) => {
@@ -45,13 +46,12 @@ const CompanySetup = () => {
       formData.append("location", input.location);
       if (input.file) formData.append("file", input.file);
 
+      // Do not set Content-Type header manually. Let the browser set the
+      // multipart/form-data boundary so multer can parse the file correctly.
       const res = await axios.put(
         `${COMPANY_API_END_POINT}/update/${params.id}`,
         formData,
-        {
-          headers: { "Content-Type": "multipart/form-data" },
-          withCredentials: true,
-        }
+        { withCredentials: true }
       );
 
       if (res.data.success) {
